@@ -26,6 +26,8 @@ import uuid
 
 from services.rag_service import generate_rag_answer
 
+from routers.auth import router as auth_router
+
 # Base.metadata contains the registered SQLAlchemy models.
 Base.metadata.create_all(bind=engine)
 
@@ -38,7 +40,7 @@ class ChatMessageCreate(BaseModel):
 
 
 app = FastAPI()
-
+app.include_router(auth_router)
 
 @app.get("/")
 def home():
