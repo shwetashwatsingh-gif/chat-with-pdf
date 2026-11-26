@@ -41,3 +41,15 @@ def store_embeddings(
         "document_id": document_id,
         "collection_name": collection.name
     }
+
+
+def delete_document_embeddings(document_id: str):
+    # Delete all chunks belonging to this document
+    collection.delete(
+        where={"document_id": document_id}
+    )
+
+    return {
+        "message": "Document embeddings deleted successfully",
+        "document_id": document_id
+    }

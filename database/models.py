@@ -15,6 +15,19 @@ class Document(Base):
         DateTime(timezone=True),
         server_default=func.now()
     )
+    user_id = Column(
+    Integer,
+    ForeignKey("users.id"),
+    nullable=True,
+    index=True
+    )
+
+    
+
+
+
+
+
 
 class ChatSession(Base):
     __tablename__="chat_sessions"
@@ -59,3 +72,4 @@ class User(Base):
     email=Column(String(255),unique=True,index=True,nullable=False)
     hashed_password=Column(String(255),nullable=False)
     created_at=Column(DateTime(timezone=True),server_default=func.now())
+

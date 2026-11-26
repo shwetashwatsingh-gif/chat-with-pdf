@@ -8,6 +8,8 @@ from services.auth_service import hash_password
 from schemas.auth import UserLogin
 from services.auth_service import verify_password
 from services.token_service import create_access_token
+from core.dependencies import get_current_user
+
 router=APIRouter()
 
 @router.post("/register")
@@ -41,7 +43,7 @@ def register_user(request:UserRegister,db:Session= Depends(get_db)):
 def login_user(request:UserLogin,db: Session= Depends(get_db)):
     user=db.query(User).filter(User.email == request.email).first()
 
-    if not User:
+    if not user:
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password"
@@ -65,4 +67,14 @@ def login_user(request:UserLogin,db: Session= Depends(get_db)):
     return {
         "access_token": access_token,
         "token_type": "bearer"
+    }
+
+@router.get("/me")
+def get_user_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return {
+        "user_id": current_user.id,
+        "email": current_user.email,
+        "created_at": current_user.created_at
     }
