@@ -1,9 +1,13 @@
-from pydantic import BaseModel,Field
+
+from pydantic import BaseModel, EmailStr, Field
+
 
 class UserRegister(BaseModel):
-    email:str
-    password:str = Field(min_length=8)
+    email: EmailStr
+    # bcrypt supports a maximum input length of 72 UTF-8 bytes.
+    password: str = Field(min_length=8, max_length=72)
+
 
 class UserLogin(BaseModel):
-    email:str
-    password:str
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=72)

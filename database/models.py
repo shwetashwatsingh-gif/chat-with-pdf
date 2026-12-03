@@ -21,6 +21,8 @@ class Document(Base):
     nullable=True,
     index=True
     )
+    
+
 
     
 
@@ -73,3 +75,44 @@ class User(Base):
     hashed_password=Column(String(255),nullable=False)
     created_at=Column(DateTime(timezone=True),server_default=func.now())
 
+class VectorCleanup(Base):
+    __tablename__ = "vector_cleanup"
+
+    id = Column(
+        Integer,
+        primary_key=True,
+        index=True
+    )
+
+    document_id = Column(
+        String(100),
+        nullable=False,
+        unique=True,
+        index=True
+    )
+
+    attempts = Column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
+    last_error = Column(
+        Text,
+        nullable=True
+    )
+
+    created_at = Column(
+        DateTime(timezone=True),
+        server_default=func.now()
+    )
+
+class RevokedToken(Base):
+    """Access tokens invalidated by logout, kept until they would expire anyway."""
+    __tablename__ = "revoked_tokens"
+
+    id = Column(Integer, primary_key=True, index=True)
+    jti = Column(String(64), nullable=False, unique=True, index=True)
+    expires_at = Column(DateTime(timezone=True), nullable=False, index=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
