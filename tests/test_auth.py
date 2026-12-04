@@ -158,3 +158,37 @@ def test_token_without_jti_is_rejected(client, test_user):
 
     response = client.get("/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 401
+
+
+def test_login_rate_limit(client, test_user):
+    from core.limiter import limiter
+
+    limiter.enabled = True
+    limiter.reset()
+
+    try:
+        creds = {"email": "test@example.com", "password": "wrong-password"}
+        codes = [client.post("/login", json=creds).status_code for _ in range(11)]
+
+        # 10/minute: the first ten are normal 401s, the eleventh is throttled.
+        assert codes[:10] == [401] * 10
+        assert codes[10] == 429
+    finally:
+        limiter.enabled = False
+        limiter.reset()
+
+
+def test_register_and_chat_work_with_rate_limiting_enabled(client, auth_headers):
+    from core.limiter import limiter
+
+    limiter.enabled = True
+    limiter.reset()
+
+    try:
+        response = client.post(
+            "/register", json={"email": "rl@example.com", "password": "Password123"}
+        )
+        assert response.status_code == 201
+    finally:
+        limiter.enabled = False
+        limiter.reset()

@@ -1,0 +1,12 @@
+env/
+venv/
+.env
+.env.*
+chroma_db/
+frontend/
+tests/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.zip

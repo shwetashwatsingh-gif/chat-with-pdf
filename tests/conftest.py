@@ -20,6 +20,7 @@ os.environ["GEMINI_API_KEY"] = "test-api-key"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-for-tests-only"
 os.environ["JWT_ALGORITHM"] = "HS256"
 os.environ["ACCESS_TOKEN_EXPIRE_MINUTES"] = "30"
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 
 # Prevent the application from opening a real ChromaDB database.
 fake_chroma = types.ModuleType("database.chroma")

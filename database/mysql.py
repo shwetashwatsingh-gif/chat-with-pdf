@@ -1,3 +1,5 @@
+import os
+
 
 from sqlalchemy import create_engine, URL
 from sqlalchemy.orm import sessionmaker, declarative_base
@@ -23,7 +25,7 @@ DATABASE_URL = URL.create(
 # 2. Create database engine
 engine = create_engine(
     DATABASE_URL,
-    echo=True
+    echo=os.getenv("SQL_ECHO", "false").lower() == "true"
 )
 
 # 3. Create database session

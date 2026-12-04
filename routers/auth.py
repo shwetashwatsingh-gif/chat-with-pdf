@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -16,19 +16,23 @@ from core.dependencies import bearer_scheme, get_current_user
 from services.token_service import verify_access_token
 
 
+from core.limiter import limiter
+
 router = APIRouter()
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
 def register_user(
-    request: UserRegister,
+    request: Request,
+    payload: UserRegister,
     db: Session = Depends(get_db)
 ):
     try:
         # Check whether the email is already registered.
         existing_user = (
             db.query(User)
-            .filter(User.email == request.email)
+            .filter(User.email == payload.email)
             .first()
         )
 
@@ -38,10 +42,10 @@ def register_user(
                 detail="Email is already registered"
             )
 
-        hashed_password = hash_password(request.password)
+        hashed_password = hash_password(payload.password)
 
         new_user = User(
-            email=request.email,
+            email=payload.email,
             hashed_password=hashed_password
         )
 
@@ -83,20 +87,22 @@ def register_user(
 
 
 @router.post("/login")
+@limiter.limit("10/minute")
 def login_user(
-    request: UserLogin,
+    request: Request,
+    payload: UserLogin,
     db: Session = Depends(get_db)
 ):
     try:
         user = (
             db.query(User)
-            .filter(User.email == request.email)
+            .filter(User.email == payload.email)
             .first()
         )
 
         # Use the same response for an unknown email and a wrong password.
         if not user or not verify_password(
-            request.password,
+            payload.password,
             user.hashed_password
         ):
             raise HTTPException(

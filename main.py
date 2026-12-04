@@ -22,6 +22,11 @@ from routers.auth import router as auth_router
 from core.dependencies import get_current_user
 
 from services.vector_service import delete_document_embeddings
+from core.config import CORS_ORIGINS, MAX_DOCUMENTS_PER_USER
+from core.limiter import limiter
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from fastapi import Request
 logger = logging.getLogger(__name__)
 # Base.metadata contains the registered SQLAlchemy models.
 
@@ -43,10 +48,12 @@ class ChatMessageCreate(BaseModel):
 
 
 app = FastAPI()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -61,12 +68,24 @@ def home():
 
 
 @app.post("/upload-file")
+@limiter.limit("10/hour")
 def upload_pdf(
+    request: Request,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+
+    document_count = db.query(Document).filter(
+        Document.user_id == current_user.id
+    ).count()
+
+    if document_count >= MAX_DOCUMENTS_PER_USER:
+        raise HTTPException(
+            status_code=403,
+            detail=f"Document limit reached ({MAX_DOCUMENTS_PER_USER}). Delete a document to upload another."
+        )
 
     # Step 1: Validate filename
     if not file.filename or not file.filename.lower().endswith(".pdf"):
@@ -222,9 +241,11 @@ def create_chat_sessions(request:ChatSessionCreate,db:Session=Depends(get_db),cu
 
 
 @app.post("/chat-session/{session_id}/messages")
+@limiter.limit("30/minute")
 def create_chat_message(
+    request: Request,
     session_id: str,
-    request: ChatMessageCreate,
+    payload: ChatMessageCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -261,7 +282,7 @@ def create_chat_message(
     # Do this before saving either message.
     try:
         rag_result = generate_rag_answer(
-            question=request.question,
+            question=payload.question,
             documents_id=chat_session.document_id
         )
 
@@ -286,7 +307,7 @@ def create_chat_message(
         user_message = Message(
             session_id=chat_session.session_id,
             role="user",
-            content=request.question
+            content=payload.question
         )
 
         assistant_message = Message(
@@ -310,7 +331,7 @@ def create_chat_message(
     return {
         "session_id": chat_session.session_id,
         "document_id": chat_session.document_id,
-        "question": request.question,
+        "question": payload.question,
         "answer": answer,
         "sources": sources
     }

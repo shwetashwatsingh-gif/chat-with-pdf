@@ -1,9 +1,11 @@
 
+import os
+
 import chromadb
 
 # Create a persistent ChromaDB client
 chroma_client = chromadb.PersistentClient(
-    path="./chroma_db"
+    path=os.getenv("CHROMA_PATH", "./chroma_db")
 )
 
 # Create or retrieve a collection
